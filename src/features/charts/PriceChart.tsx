@@ -12,16 +12,12 @@ import {
 
 import { useAppSelector } from "../../app/hooks";
 import { useGetCoinPriceHistoryQuery } from "../../services/cryptoApi";
+import "./PriceChart.css";
 
 function PriceChart() {
-  const coinIds = useAppSelector(
-    (state) => state.watchlist.coinIds
-  );
+  const coinIds = useAppSelector((state) => state.watchlist.coinIds);
 
-  const [selectedCoin, setSelectedCoin] = useState(
-    coinIds[0] ?? ""
-  );
-
+  const [selectedCoin, setSelectedCoin] = useState(coinIds[0] ?? "");
   const [days, setDays] = useState<"1" | "7" | "30">("7");
 
   useEffect(() => {
@@ -92,144 +88,212 @@ function PriceChart() {
       day: "numeric",
     });
 
+  const coinName = (coinId: string) =>
+    coinId
+      .split("-")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+
   return (
-    <section>
-      <h2>Cryptocurrency Price History</h2>
+    <section className="price-chart-section">
+      <div className="price-chart-heading">
+        <div>
+          <span className="chart-eyebrow">MARKET ANALYSIS</span>
+          <h2>Price History</h2>
+          <p>Track cryptocurrency price movements over time.</p>
+        </div>
+
+        {isFetching && (
+          <span className="chart-updating">Updating chart...</span>
+        )}
+      </div>
 
       {coinIds.length === 0 ? (
-        <p>Add a cryptocurrency to your watchlist to view its price chart.</p>
+        <div className="chart-empty-state">
+          <h3>Your chart is waiting</h3>
+          <p>Add a cryptocurrency to your watchlist to view its price history.</p>
+        </div>
       ) : (
         <>
-          <div>
-            <label htmlFor="chart-coin">Select Cryptocurrency</label>
+          <div className="chart-controls">
+            <div className="chart-coin-control">
+              <label htmlFor="chart-coin">SELECT ASSET</label>
+              <select
+                id="chart-coin"
+                value={selectedCoin}
+                onChange={(event) => setSelectedCoin(event.target.value)}
+              >
+                {coinIds.map((coinId) => (
+                  <option key={coinId} value={coinId}>
+                    {coinName(coinId)}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              id="chart-coin"
-              value={selectedCoin}
-              onChange={(event) =>
-                setSelectedCoin(event.target.value)
-              }
-            >
-              {coinIds.map((coinId) => (
-                <option key={coinId} value={coinId}>
-                  {coinId.charAt(0).toUpperCase() + coinId.slice(1)}
-                </option>
+            <div className="chart-range-control" aria-label="Chart time range">
+              {(["1", "7", "30"] as const).map((range) => (
+                <button
+                  key={range}
+                  type="button"
+                  className={days === range ? "active" : ""}
+                  onClick={() => setDays(range)}
+                  aria-pressed={days === range}
+                >
+                  {range === "1"
+                    ? "24H"
+                    : `${range}D`}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
-          <div>
-            <button
-              type="button"
-              onClick={() => setDays("1")}
-              disabled={days === "1"}
-            >
-              24 Hours
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDays("7")}
-              disabled={days === "7"}
-            >
-              7 Days
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDays("30")}
-              disabled={days === "30"}
-            >
-              30 Days
-            </button>
-          </div>
-
-          {isLoading && <p>Loading price history...</p>}
-
-          {isFetching && !isLoading && (
-            <p>Updating chart...</p>
+          {isLoading && (
+            <div className="chart-message">
+              Loading price history...
+            </div>
           )}
 
           {isError && (
-            <p>Unable to load price history. Please try again.</p>
+            <div className="chart-message chart-error">
+              Unable to load price history. Please try again.
+            </div>
           )}
 
           {!isLoading && !isError && chartData.length > 0 && (
             <>
-              <div>
-                <div>
-                  <h3>Highest Price</h3>
-                  <p>{formatUsd(highestPrice)}</p>
+              <div className="chart-stats-grid">
+                <div className="chart-stat-card">
+                  <span>Highest Price</span>
+                  <strong>{formatUsd(highestPrice)}</strong>
                 </div>
 
-                <div>
-                  <h3>Lowest Price</h3>
-                  <p>{formatUsd(lowestPrice)}</p>
+                <div className="chart-stat-card">
+                  <span>Lowest Price</span>
+                  <strong>{formatUsd(lowestPrice)}</strong>
                 </div>
 
-                <div>
-                  <h3>Average Price</h3>
-                  <p>{formatUsd(averagePrice)}</p>
+                <div className="chart-stat-card">
+                  <span>Average Price</span>
+                  <strong>{formatUsd(averagePrice)}</strong>
                 </div>
 
-                <div>
-                  <h3>Period Change</h3>
-                  <p>
+                <div className="chart-stat-card">
+                  <span>Period Change</span>
+                  <strong
+                    className={
+                      periodChange >= 0
+                        ? "chart-positive"
+                        : "chart-negative"
+                    }
+                  >
                     {periodChange >= 0 ? "+" : ""}
                     {periodChange.toFixed(2)}%
-                  </p>
+                  </strong>
                 </div>
               </div>
 
-              <div style={{ width: "100%", height: 350 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
+              <div className="price-chart-panel">
+                <div className="price-chart-panel-heading">
+                  <div>
+                    <span>PRICE MOVEMENT</span>
+                    <h3>{coinName(selectedCoin)}</h3>
+                  </div>
+                  <span className="chart-currency">USD</span>
+                </div>
 
-                    <XAxis
-                      dataKey="timestamp"
-                      type="number"
-                      domain={["dataMin", "dataMax"]}
-                      tickFormatter={formatDate}
-                      minTickGap={30}
-                    />
+                <div className="price-chart-area">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={chartData}
+                      margin={{
+                        top: 15,
+                        right: 12,
+                        left: 12,
+                        bottom: 5,
+                      }}
+                    >
+                      <CartesianGrid
+                        stroke="var(--chart-grid)"
+                        strokeDasharray="4 5"
+                        vertical={false}
+                      />
 
-                    <YAxis
-                      domain={["auto", "auto"]}
-                      tickFormatter={(value) =>
-                        formatUsd(Number(value))
-                      }
-                      width={100}
-                    />
+                      <XAxis
+                        dataKey="timestamp"
+                        type="number"
+                        domain={["dataMin", "dataMax"]}
+                        tickFormatter={formatDate}
+                        minTickGap={35}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: "var(--chart-muted)",
+                          fontSize: 11,
+                        }}
+                      />
 
-                    <Tooltip
-                      labelFormatter={(value) =>
-                        new Date(Number(value)).toLocaleString()
-                      }
-                      formatter={(value) =>
-                        formatUsd(Number(value))
-                      }
-                    />
+                      <YAxis
+                        domain={["auto", "auto"]}
+                        tickFormatter={(value) =>
+                          formatUsd(Number(value))
+                        }
+                        width={90}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: "var(--chart-muted)",
+                          fontSize: 10,
+                        }}
+                      />
 
-                    <Line
-                      type="monotone"
-                      dataKey="price"
-                      stroke="#2563eb"
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={{ r: 5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                      <Tooltip
+                        contentStyle={{
+                          background: "var(--chart-tooltip-bg)",
+                          border: "1px solid var(--chart-border)",
+                          borderRadius: "10px",
+                          color: "var(--chart-text)",
+                          boxShadow: "0 8px 24px rgba(0,0,0,0.10)",
+                          fontSize: "12px",
+                        }}
+                        labelStyle={{
+                          color: "var(--chart-muted)",
+                          marginBottom: "5px",
+                        }}
+                        labelFormatter={(value) =>
+                          new Date(Number(value)).toLocaleString()
+                        }
+                        formatter={(value) =>
+                          formatUsd(Number(value))
+                        }
+                      />
+
+                      <Line
+                        type="monotone"
+                        dataKey="price"
+                        stroke="var(--accent-color)"
+                        strokeWidth={2.5}
+                        dot={false}
+                        activeDot={{
+                          r: 5,
+                          fill: "var(--accent-color)",
+                          stroke: "var(--chart-tooltip-bg)",
+                          strokeWidth: 2,
+                        }}
+                        animationDuration={700}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </>
           )}
 
-          {!isLoading &&
-            !isError &&
-            chartData.length === 0 && (
-              <p>No historical price data available.</p>
-            )}
+          {!isLoading && !isError && chartData.length === 0 && (
+            <div className="chart-message">
+              No historical price data available.
+            </div>
+          )}
         </>
       )}
     </section>
