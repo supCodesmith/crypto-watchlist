@@ -29,7 +29,7 @@ function Watchlist() {
   }, [searchInput]);
 
   const {
-    data: searchData,
+    currentData: searchData,
     isFetching: isSearching,
     isError: searchError,
   } = useSearchCoinsQuery(debouncedSearch, {
