@@ -1,4 +1,3 @@
-
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 interface WatchlistState {
@@ -10,8 +9,32 @@ interface CoinMovedPayload {
   toIndex: number;
 }
 
+const loadSavedCoins = (): string[] => {
+  try {
+    const savedCoins = localStorage.getItem("crypto-watchlist");
+
+    if (!savedCoins) {
+      return ["bitcoin", "ethereum", "solana"];
+    }
+
+    const parsed: unknown = JSON.parse(savedCoins);
+
+    if (!Array.isArray(parsed)) {
+      return ["bitcoin", "ethereum", "solana"];
+    }
+
+    return parsed.filter(
+      (coin): coin is string =>
+        typeof coin === "string" && coin.trim().length > 0
+    ).map((coin) => coin.toLowerCase());
+  } catch (error) {
+    console.error("Unable to load watchlist:", error);
+    return ["bitcoin", "ethereum", "solana"];
+  }
+};
+
 const initialState: WatchlistState = {
-  coinIds: ["bitcoin", "ethereum", "solana"],
+  coinIds: loadSavedCoins(),
 };
 
 const watchlistSlice = createSlice({

@@ -1,4 +1,3 @@
-
 import { configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 
@@ -21,14 +20,19 @@ setupListeners(store.dispatch);
 
 store.subscribe(() => {
   try {
-    const alerts = store.getState().alerts.alerts;
+    const state = store.getState();
+
+    localStorage.setItem(
+      "crypto-watchlist",
+      JSON.stringify(state.watchlist.coinIds)
+    );
 
     localStorage.setItem(
       "crypto-price-alerts",
-      JSON.stringify(alerts)
+      JSON.stringify(state.alerts.alerts)
     );
   } catch (error) {
-    console.error("Unable to save price alerts:", error);
+    console.error("Unable to save application data:", error);
   }
 });
 
